@@ -388,3 +388,43 @@ def test_ipcw_brier_queries_censoring_model_with_vectors(monkeypatch) -> None:
     )
 
     assert query_shapes == [(2,), (3,)]
+
+
+def test_brier_score_ic_conditional_filters_bad_target_probs() -> None:
+    train_left = np.array([0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+    train_right = np.array([1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
+    x_train = np.array([-1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+
+    # Subject 0 has (left=1e4, right=1e5) where WeibullAFT survival underflows
+    # to 0 at both endpoints, triggering the bad-observation filter.
+    left = np.array([1e4, 1.0, 2.0])
+    right = np.array([1e5, 3.0, 4.0])
+    x = np.array([0.0, 0.5, 1.0])
+    preds = np.array([0.5, 0.6, 0.4])
+    target_time = 2e4
+
+    single = brier_score_ic(
+        preds=preds,
+        left_limits=left,
+        right_limits=right,
+        train_left_limits=train_left,
+        train_right_limits=train_right,
+        x=x,
+        x_train=x_train,
+        target_time=target_time,
+        method="Tsouprou-conditional",
+    )
+    multi = brier_multiple_points_ic(
+        pred_mat=preds[:, None],
+        left_limits=left,
+        right_limits=right,
+        train_left_limits=train_left,
+        train_right_limits=train_right,
+        x=x,
+        x_train=x_train,
+        target_times=np.array([target_time]),
+        method="Tsouprou-conditional",
+    )
+
+    assert np.isfinite(single)
+    assert single == pytest.approx(multi[0], rel=1e-12, abs=1e-12)

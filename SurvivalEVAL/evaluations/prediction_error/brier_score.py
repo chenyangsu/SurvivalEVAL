@@ -214,7 +214,7 @@ def brier_score_ic(
             preds = preds[~bad]
             left_probs = left_probs[~bad]
             right_probs = right_probs[~bad]
-            if isinstance(target_time, np.ndarray):
+            if np.ndim(target_probs) > 0:
                 target_probs = target_probs[~bad]
 
         # supress warnings for divide by zero
